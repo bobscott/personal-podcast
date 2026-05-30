@@ -137,7 +137,7 @@ Web results:
 """.strip();
 
     response = openai_client.responses.create(
-        model="gpt-5-mini",
+        model="gpt-5.4-mini",
         input=prompt,
     );
 
@@ -174,7 +174,7 @@ Requirements:
 """.strip();
 
     response = openai_client.responses.create(
-        model="gpt-5-mini",
+        model="gpt-5.4-mini",
         input=prompt,
     );
 
@@ -221,7 +221,7 @@ Requirements:
 """.strip();
 
     response = openai_client.responses.create(
-        model="gpt-5-mini",
+        model="gpt-5.4-mini",
         input=prompt,
     );
 
