@@ -13,6 +13,8 @@ from langgraph.graph import StateGraph, START, END
 from openai import OpenAI
 from tavily import TavilyClient
 
+_STYLE_GUIDE = (Path(__file__).parent / "anti-AI-slop.md").read_text(encoding="utf-8");
+
 load_dotenv();
 
 app = typer.Typer(help="Generate a recent-events podcast episode.");
@@ -138,6 +140,7 @@ Web results:
 
     response = openai_client.responses.create(
         model="gpt-5.4-mini",
+        instructions=_STYLE_GUIDE,
         input=prompt,
     );
 

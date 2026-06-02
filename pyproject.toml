@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "fastapi>=0.115.0",
     "httpx>=0.28.1",
     "langchain>=1.2.12",
     "langchain-openai>=1.1.11",
@@ -16,6 +17,7 @@ dependencies = [
     "rich>=14.3.3",
     "tavily-python>=0.7.23",
     "typer>=0.24.1",
+    "uvicorn>=0.32.0",
 ]
 
 [dependency-groups]

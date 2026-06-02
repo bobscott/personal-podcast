@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Personal Podcast</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f3f4f6;
+      color: #111827;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 2.5rem 1rem;
+    }
+
+    main { width: 100%; max-width: 520px; }
+
+    h1 {
+      font-size: 1.375rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+      letter-spacing: -0.01em;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 0.875rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: #6b7280;
+      margin-bottom: 0.3rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 0.9375rem;
+      color: #111827;
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s;
+      margin-bottom: 1rem;
+    }
+
+    input:focus { border-color: #6b7280; }
+
+    input[type="number"] { max-width: 100px; }
+
+    button[type="submit"] {
+      width: 100%;
+      padding: 0.6rem 1rem;
+      background: #111827;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+      margin-top: 0.25rem;
+    }
+
+    button[type="submit"]:hover:not(:disabled) { background: #1f2937; }
+    button[type="submit"]:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .stage-row {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      padding: 0.5rem 0;
+      font-size: 0.9rem;
+      border-bottom: 1px solid #f3f4f6;
+    }
+    .stage-row:last-child { border-bottom: none; }
+
+    .stage-icon {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+    }
+
+    .stage-icon.active {
+      border: 2px solid #d1d5db;
+      border-top-color: #374151;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .stage-icon.done { color: #16a34a; }
+    .stage-icon.done::after { content: '✓'; }
+    .stage-icon.error { color: #dc2626; }
+    .stage-icon.error::after { content: '✗'; }
+
+    .error-text { color: #dc2626; font-size: 0.875rem; }
+
+    audio {
+      width: 100%;
+      margin-bottom: 0.75rem;
+    }
+
+    .dl-link {
+      display: block;
+      text-align: center;
+      font-size: 0.8125rem;
+      color: #6b7280;
+      text-decoration: none;
+    }
+    .dl-link:hover { color: #111827; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Personal Podcast</h1>
+
+    <div class="card">
+      <form id="form">
+        <label for="topic">Topic</label>
+        <input type="text" id="topic" placeholder="e.g. latest developments in AI" required autocomplete="off">
+
+        <label for="minutes">Length (minutes)</label>
+        <input type="number" id="minutes" value="10" min="2" max="30" step="1">
+
+        <button type="submit" id="submit-btn">Generate Episode</button>
+      </form>
+    </div>
+
+    <div class="card" id="progress-card" hidden>
+      <div id="log"></div>
+    </div>
+
+    <div class="card" id="player-card" hidden>
+      <audio id="audio-player" controls></audio>
+      <a id="dl-link" class="dl-link" download>Download MP3</a>
+    </div>
+  </main>
+
+  <script>
+    const form        = document.getElementById('form');
+    const submitBtn   = document.getElementById('submit-btn');
+    const progressCard = document.getElementById('progress-card');
+    const log         = document.getElementById('log');
+    const playerCard  = document.getElementById('player-card');
+    const audioPlayer = document.getElementById('audio-player');
+    const dlLink      = document.getElementById('dl-link');
+
+    let activeRow = null;
+
+    function addRow(label, state) {
+      const row = document.createElement('div');
+      row.className = 'stage-row';
+      const icon = document.createElement('div');
+      icon.className = `stage-icon ${state}`;
+      const text = document.createElement('span');
+      text.textContent = label;
+      row.append(icon, text);
+      log.appendChild(row);
+      return row;
+    }
+
+    function completeRow(row) {
+      row.querySelector('.stage-icon').className = 'stage-icon done';
+    }
+
+    function errorRow(row, message) {
+      row.querySelector('.stage-icon').className = 'stage-icon error';
+      row.querySelector('span').textContent = message;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const topic   = document.getElementById('topic').value.trim();
+      const minutes = parseInt(document.getElementById('minutes').value, 10);
+
+      log.innerHTML = '';
+      playerCard.hidden = true;
+      progressCard.hidden = false;
+      activeRow = null;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Generating…';
+
+      try {
+        const res = await fetch('/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ topic, minutes }),
+        });
+
+        if (!res.ok) {
+          addRow(`Server error: ${res.status}`, 'error');
+          return;
+        }
+
+        const reader  = res.body.getReader();
+        const decoder = new TextDecoder();
+        let   buffer  = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop();
+
+          for (const line of lines) {
+            if (!line.startsWith('data: ')) continue;
+            let data;
+            try { data = JSON.parse(line.slice(6)); } catch { continue; }
+
+            if (data.stage === 'done') {
+              if (activeRow) completeRow(activeRow);
+              audioPlayer.src = data.audio_url;
+              dlLink.href     = data.audio_url;
+              playerCard.hidden = false;
+            } else if (data.stage === 'error') {
+              if (activeRow) errorRow(activeRow, data.message);
+              else addRow(data.message, 'error');
+            } else {
+              if (activeRow) completeRow(activeRow);
+              activeRow = addRow(data.label, 'active');
+            }
+          }
+        }
+      } catch (err) {
+        if (activeRow) errorRow(activeRow, 'Connection lost: ' + err.message);
+        else addRow('Connection lost: ' + err.message, 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Generate Episode';
+      }
+    });
+  </script>
+</body>
+</html>
