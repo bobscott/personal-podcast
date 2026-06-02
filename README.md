@@ -76,6 +76,16 @@ After a successful run, the generated files will be written to:
 output/<date>-<topic-slug>/
 ```
 
+### Web UI
+
+Generate a podcast from the web UI:
+
+```bash
+uv run uvicorn personal_podcast.server:app --reload
+```
+
+After application startup completes you can view the web UI at http://localhost:8000/
+
 ## Current Status
 
 This repository is intentionally narrow in scope right now. It is a proof of concept for testing whether a personal podcast workflow can be stitched together from search, LLM-based research synthesis, script generation, and TTS.
